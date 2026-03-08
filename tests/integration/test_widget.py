@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import numpy as np
-import pytest
 from qtpy.QtCore import Qt
 
 from roiutils.config import AppConfig

@@ -5,9 +5,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-import structlog
-
-from roiutils._logging import setup_logging, get_logger
+from roiutils._logging import get_logger, setup_logging
 
 
 class TestSetupLogging:

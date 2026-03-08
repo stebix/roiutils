@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pytest
@@ -61,17 +61,13 @@ def tmp_zarr_with_volume(tmp_path: Path) -> Path:
     store_path = tmp_path / "test.zarr"
     store = zarr.storage.LocalStore(str(store_path))
     root = zarr.open_group(store, mode="w")
-    volume = np.random.default_rng(42).integers(
-        0, 65535, size=(32, 64, 64), dtype=np.uint16
-    )
+    volume = np.random.default_rng(42).integers(0, 65535, size=(32, 64, 64), dtype=np.uint16)
     root.create_array("volume", data=volume)
     return store_path
 
 
 @pytest.fixture()
-def tmp_zarr_with_rois(
-    tmp_zarr_with_volume: Path, sample_roi_set: ROISet
-) -> Path:
+def tmp_zarr_with_rois(tmp_zarr_with_volume: Path, sample_roi_set: ROISet) -> Path:
     """Zarr store with volume and pre-written ROI metadata."""
     store = zarr.storage.LocalStore(str(tmp_zarr_with_volume))
     grp = zarr.open_group(store, mode="r+")
@@ -80,15 +76,13 @@ def tmp_zarr_with_rois(
 
 
 @pytest.fixture()
-def tmp_zarr_with_versioned_rois(
-    tmp_zarr_with_volume: Path, sample_roi_set: ROISet
-) -> Path:
+def tmp_zarr_with_versioned_rois(tmp_zarr_with_volume: Path, sample_roi_set: ROISet) -> Path:
     """Zarr store with volume and versioned ROI metadata."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     rev = ROIRevision(
         boxes=sample_roi_set.boxes,
-        timestamp=datetime(2026, 3, 3, 14, 30, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 3, 3, 14, 30, tzinfo=UTC),
     )
     store = zarr.storage.LocalStore(str(tmp_zarr_with_volume))
     grp = zarr.open_group(store, mode="r+")
@@ -123,8 +117,6 @@ def tmp_zarr_with_nested_volume(tmp_path: Path) -> Path:
     store = zarr.storage.LocalStore(str(store_path))
     root = zarr.open_group(store, mode="w")
     raw = root.create_group("raw")
-    volume = np.random.default_rng(42).integers(
-        0, 65535, size=(32, 64, 64), dtype=np.uint16
-    )
+    volume = np.random.default_rng(42).integers(0, 65535, size=(32, 64, 64), dtype=np.uint16)
     raw.create_array("full", data=volume)
     return store_path

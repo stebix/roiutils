@@ -9,7 +9,6 @@ from pathlib import Path
 
 import structlog
 
-
 _DEFAULT_LOG_DIR = Path.home() / ".roiutils" / "logs"
 _LOG_FILENAME = "roiutils.log"
 _MAX_BYTES = 5 * 1024 * 1024  # 5 MB

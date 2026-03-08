@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import numpy as np
-import pytest
 from qtpy.QtWidgets import QDialog
 
 from roiutils.config import AppConfig, ROISpec
@@ -42,10 +41,12 @@ class TestHandleSave:
         widget = MagicMock()
         last_saved: dict[str, ROISet | None] = {"rois": None}
 
-        layer_groups = _make_layer_groups({
-            "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
-            "right": np.array([[1, 2, 3]], dtype=float),
-        })
+        layer_groups = _make_layer_groups(
+            {
+                "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
+                "right": np.array([[1, 2, 3]], dtype=float),
+            }
+        )
 
         with patch("roiutils.app.write_rois") as mock_write:
             _handle_save(
@@ -69,9 +70,11 @@ class TestHandleSave:
         widget = MagicMock()
         last_saved: dict[str, ROISet | None] = {"rois": None}
 
-        layer_groups = _make_layer_groups({
-            "left": np.array([[0, 0, 0], [100, 100, 100]], dtype=float),
-        })
+        layer_groups = _make_layer_groups(
+            {
+                "left": np.array([[0, 0, 0], [100, 100, 100]], dtype=float),
+            }
+        )
 
         with patch("roiutils.app.write_rois") as mock_write:
             _handle_save(
@@ -96,9 +99,11 @@ class TestHandleSave:
         widget = MagicMock()
         last_saved: dict[str, ROISet | None] = {"rois": None}
 
-        layer_groups = _make_layer_groups({
-            "left": np.array([[1, 2, 3]], dtype=float),
-        })
+        layer_groups = _make_layer_groups(
+            {
+                "left": np.array([[1, 2, 3]], dtype=float),
+            }
+        )
 
         with patch("roiutils.app.write_rois") as mock_write:
             _handle_save(
@@ -121,13 +126,13 @@ class TestHandleSave:
         widget = MagicMock()
         last_saved: dict[str, ROISet | None] = {"rois": None}
 
-        layer_groups = _make_layer_groups({
-            "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
-        })
+        layer_groups = _make_layer_groups(
+            {
+                "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
+            }
+        )
 
-        with patch(
-            "roiutils.app.write_rois", side_effect=OSError("disk full")
-        ):
+        with patch("roiutils.app.write_rois", side_effect=OSError("disk full")):
             _handle_save(
                 Path("/fake.zarr"),
                 config,
@@ -148,9 +153,11 @@ class TestHandleSave:
         widget = MagicMock()
         last_saved: dict[str, ROISet | None] = {"rois": None}
 
-        layer_groups = _make_layer_groups({
-            "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
-        })
+        layer_groups = _make_layer_groups(
+            {
+                "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
+            }
+        )
 
         with (
             patch("roiutils.app.write_rois") as mock_write,
@@ -184,9 +191,11 @@ class TestHandleSave:
         )
         last_saved: dict[str, ROISet | None] = {"rois": previous}
 
-        layer_groups = _make_layer_groups({
-            "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
-        })
+        layer_groups = _make_layer_groups(
+            {
+                "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
+            }
+        )
 
         with (
             patch("roiutils.app.write_rois") as mock_write,
@@ -224,9 +233,11 @@ class TestHandleSave:
         )
         last_saved: dict[str, ROISet | None] = {"rois": previous}
 
-        layer_groups = _make_layer_groups({
-            "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
-        })
+        layer_groups = _make_layer_groups(
+            {
+                "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
+            }
+        )
 
         with (
             patch("roiutils.app.write_rois") as mock_write,
@@ -257,9 +268,11 @@ class TestHandleSave:
         widget = MagicMock()
         last_saved: dict[str, ROISet | None] = {"rois": None}
 
-        layer_groups = _make_layer_groups({
-            "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
-        })
+        layer_groups = _make_layer_groups(
+            {
+                "left": np.array([[1, 2, 3], [4, 5, 6]], dtype=float),
+            }
+        )
 
         with patch("roiutils.app.write_rois"):
             _handle_save(

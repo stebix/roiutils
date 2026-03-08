@@ -83,14 +83,12 @@ class ROIDiffDialog(QDialog):
             row.addWidget(tag)
 
             old_text = (
-                f"min {old_box.corner_min.tolist()} "
-                f"max {old_box.corner_max.tolist()}"
+                f"min {old_box.corner_min.tolist()} max {old_box.corner_max.tolist()}"
                 if old_box
                 else "-"
             )
             new_text = (
-                f"min {new_box.corner_min.tolist()} "
-                f"max {new_box.corner_max.tolist()}"
+                f"min {new_box.corner_min.tolist()} max {new_box.corner_max.tolist()}"
                 if new_box
                 else "-"
             )
@@ -108,8 +106,7 @@ class ROIDiffDialog(QDialog):
         layout.addWidget(scroll)
 
         buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)

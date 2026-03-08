@@ -26,9 +26,7 @@ class TestBboxToRectangles:
         # All vertices in rect[1] should be at z_max
         np.testing.assert_array_equal(rects[1][:, 0], z_max)
 
-    def test_bbox_to_rectangles_covers_yx_extent(
-        self, sample_bbox: BoundingBox
-    ) -> None:
+    def test_bbox_to_rectangles_covers_yx_extent(self, sample_bbox: BoundingBox) -> None:
         rects = _bbox_to_rectangles(sample_bbox)
         y_min = sample_bbox.corner_min[1]
         y_max = sample_bbox.corner_max[1]

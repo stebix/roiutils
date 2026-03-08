@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from qtpy.QtCore import QTimer
 from qtpy.QtWidgets import (
@@ -110,9 +110,7 @@ class ROIControlWidget(QWidget):
         self.setLayout(layout)
         log.info("roi control widget created", panels=list(self._panels.keys()))
 
-    def update_roi_status(
-        self, label: str, n_points: int, bbox: BoundingBox | None
-    ) -> None:
+    def update_roi_status(self, label: str, n_points: int, bbox: BoundingBox | None) -> None:
         """Update the status panel for a given ROI label.
 
         Parameters
@@ -132,8 +130,7 @@ class ROIControlWidget(QWidget):
     def _refresh_save_enabled(self) -> None:
         """Enable Save when at least one ROI has 2 corners."""
         any_complete = any(
-            panel._status_label.text().startswith("2/")
-            for panel in self._panels.values()
+            panel._status_label.text().startswith("2/") for panel in self._panels.values()
         )
         self._save_button.setEnabled(any_complete)
 
@@ -158,6 +155,4 @@ class ROIControlWidget(QWidget):
             Text to display.
         """
         self._feedback_label.setText(message)
-        QTimer.singleShot(
-            _FEEDBACK_TIMEOUT_MS, lambda: self._feedback_label.setText("")
-        )
+        QTimer.singleShot(_FEEDBACK_TIMEOUT_MS, lambda: self._feedback_label.setText(""))

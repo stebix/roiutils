@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 from qtpy.QtWidgets import QDialog
 
 from roiutils.dialogs import ROIDiffDialog

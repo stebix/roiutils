@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import numpy as np
 
@@ -94,9 +94,7 @@ class TestGetCurrentRois:
         shapes_layer = MagicMock()
         spec = ROISpec("test", "cyan")
         layer_groups = {
-            "test": ROILayerGroup(
-                spec=spec, points_layer=points_layer, shapes_layer=shapes_layer
-            )
+            "test": ROILayerGroup(spec=spec, points_layer=points_layer, shapes_layer=shapes_layer)
         }
         result = get_current_rois(layer_groups)
         assert result["test"] is not None
@@ -109,9 +107,7 @@ class TestGetCurrentRois:
         shapes_layer = MagicMock()
         spec = ROISpec("test", "cyan")
         layer_groups = {
-            "test": ROILayerGroup(
-                spec=spec, points_layer=points_layer, shapes_layer=shapes_layer
-            )
+            "test": ROILayerGroup(spec=spec, points_layer=points_layer, shapes_layer=shapes_layer)
         }
         result = get_current_rois(layer_groups)
         assert result["test"] is None
@@ -129,14 +125,14 @@ class TestPointsCallbacks:
         shapes_layer = MagicMock()
         shapes_layer.data = []
         spec = ROISpec("test", "cyan")
-        return ROILayerGroup(
-            spec=spec, points_layer=points_layer, shapes_layer=shapes_layer
-        )
+        return ROILayerGroup(spec=spec, points_layer=points_layer, shapes_layer=shapes_layer)
 
     def test_point_callback_truncates_to_two(self) -> None:
         group = self._make_layer_group()
         callback_calls: list[tuple[str, int, BoundingBox | None]] = []
-        on_updated = lambda label, n, bbox: callback_calls.append((label, n, bbox))
+
+        def on_updated(label, n, bbox):
+            callback_calls.append((label, n, bbox))
 
         layer_groups = {"test": group}
         connect_points_callbacks(layer_groups, on_updated)
@@ -145,13 +141,10 @@ class TestPointsCallbacks:
         registered_cb = group.points_layer.events.data.connect.call_args[0][0]
 
         # Simulate 3 points added
-        group.points_layer.data = np.array(
-            [[1, 2, 3], [4, 5, 6], [7, 8, 9]], dtype=float
-        )
+        group.points_layer.data = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]], dtype=float)
         registered_cb(MagicMock())
 
         # After callback, data should be set to last 2 points
-        set_data = group.points_layer.__setattr__
         # The callback sets group.points_layer.data = pts[-2:]
         # Since it's a MagicMock, we check the property was set
         assert len(callback_calls) == 1
@@ -161,7 +154,9 @@ class TestPointsCallbacks:
     def test_point_callback_updates_shapes(self) -> None:
         group = self._make_layer_group()
         callback_calls: list[tuple[str, int, BoundingBox | None]] = []
-        on_updated = lambda label, n, bbox: callback_calls.append((label, n, bbox))
+
+        def on_updated(label, n, bbox):
+            callback_calls.append((label, n, bbox))
 
         layer_groups = {"test": group}
         connect_points_callbacks(layer_groups, on_updated)
@@ -178,7 +173,9 @@ class TestPointsCallbacks:
     def test_point_callback_clears_shapes_on_delete(self) -> None:
         group = self._make_layer_group()
         callback_calls: list[tuple[str, int, BoundingBox | None]] = []
-        on_updated = lambda label, n, bbox: callback_calls.append((label, n, bbox))
+
+        def on_updated(label, n, bbox):
+            callback_calls.append((label, n, bbox))
 
         layer_groups = {"test": group}
         connect_points_callbacks(layer_groups, on_updated)

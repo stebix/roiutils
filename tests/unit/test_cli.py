@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock
 
+import pytest
 from click.testing import CliRunner
 
 from roiutils.cli import cli
@@ -29,20 +30,15 @@ class TestCLI:
         result = runner.invoke(cli, ["/nonexistent/path/fake.zarr"])
         assert result.exit_code != 0
 
-    def test_cli_verbose_sets_debug(
-        self, tmp_path: Path, monkeypatch: "pytest.MonkeyPatch"
-    ) -> None:
+    def test_cli_verbose_sets_debug(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         import logging
 
         zarr_dir = tmp_path / "test.zarr"
         zarr_dir.mkdir()
 
         captured_level = {}
-        original_setup = None
 
-        def mock_setup_logging(
-            log_dir=None, console_level=logging.INFO, file_level=logging.DEBUG
-        ):
+        def mock_setup_logging(log_dir=None, console_level=logging.INFO, file_level=logging.DEBUG):
             captured_level["console_level"] = console_level
 
         mock_run = MagicMock()
@@ -57,9 +53,7 @@ class TestCLI:
         assert result.exit_code == 0, result.output
         assert captured_level["console_level"] == logging.DEBUG
 
-    def test_cli_calls_run(
-        self, tmp_path: Path, monkeypatch: "pytest.MonkeyPatch"
-    ) -> None:
+    def test_cli_calls_run(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         zarr_dir = tmp_path / "test.zarr"
         zarr_dir.mkdir()
 
@@ -79,6 +73,3 @@ class TestCLI:
         call_args = mock_run.call_args
         assert call_args[0][0] == zarr_dir
         assert call_args[0][1] is mock_config
-
-
-import pytest

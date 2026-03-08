@@ -41,7 +41,8 @@ from roiutils._logging import setup_logging
     help="Directory for log files. Default: ~/.roiutils/logs",
 )
 @click.option(
-    "--verbose", "-v",
+    "--verbose",
+    "-v",
     is_flag=True,
     default=False,
     help="Enable verbose (DEBUG) console output.",

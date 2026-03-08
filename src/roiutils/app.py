@@ -60,9 +60,7 @@ def run(zarr_path: Path, config: AppConfig) -> None:
             pts = layer_groups[label].points_layer.data
             widget.update_roi_status(label, len(pts), bbox)
 
-    def _on_roi_updated(
-        label: str, n_points: int, bbox: BoundingBox | None
-    ) -> None:
+    def _on_roi_updated(label: str, n_points: int, bbox: BoundingBox | None) -> None:
         widget.update_roi_status(label, n_points, bbox)
 
     connect_points_callbacks(layer_groups, on_roi_updated=_on_roi_updated)
@@ -114,9 +112,7 @@ def _handle_save(
     roi_set = ROISet(boxes=complete)
 
     if last_saved["rois"] is not None:
-        dialog = ROIDiffDialog(
-            old_rois=last_saved["rois"], new_rois=roi_set, parent=widget
-        )
+        dialog = ROIDiffDialog(old_rois=last_saved["rois"], new_rois=roi_set, parent=widget)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             widget.show_save_feedback("Save cancelled.")
             log.info("save cancelled by user")

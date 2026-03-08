@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 
 import napari
 import numpy as np
@@ -78,17 +79,21 @@ def _bbox_to_rectangles(bbox: BoundingBox) -> list[NDArray[Any]]:
     z_max, y_max, x_max = bbox.corner_max
 
     rect_lo = np.array(
-        [[z_min, y_min, x_min],
-         [z_min, y_min, x_max],
-         [z_min, y_max, x_max],
-         [z_min, y_max, x_min]],
+        [
+            [z_min, y_min, x_min],
+            [z_min, y_min, x_max],
+            [z_min, y_max, x_max],
+            [z_min, y_max, x_min],
+        ],
         dtype=float,
     )
     rect_hi = np.array(
-        [[z_max, y_min, x_min],
-         [z_max, y_min, x_max],
-         [z_max, y_max, x_max],
-         [z_max, y_max, x_min]],
+        [
+            [z_max, y_min, x_min],
+            [z_max, y_min, x_max],
+            [z_max, y_max, x_max],
+            [z_max, y_max, x_min],
+        ],
         dtype=float,
     )
     return [rect_lo, rect_hi]

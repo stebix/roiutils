@@ -38,9 +38,7 @@ class TestReadWriteRois:
                 sample_roi_set.boxes[label].corner_max,
             )
 
-    def test_read_rois_missing_key_returns_none(
-        self, tmp_zarr_with_volume: Path
-    ) -> None:
+    def test_read_rois_missing_key_returns_none(self, tmp_zarr_with_volume: Path) -> None:
         result = read_rois(tmp_zarr_with_volume, "/", "rois")
         assert result is None
 
@@ -74,15 +72,11 @@ class TestReadWriteRois:
 class TestLoadVolume:
     """Tests for the load_volume function."""
 
-    def test_load_volume_auto_discover_single(
-        self, tmp_zarr_with_volume: Path
-    ) -> None:
+    def test_load_volume_auto_discover_single(self, tmp_zarr_with_volume: Path) -> None:
         volume = load_volume(tmp_zarr_with_volume, "/")
         assert volume.shape == (32, 64, 64)
 
-    def test_load_volume_explicit_name(
-        self, tmp_zarr_with_volume: Path
-    ) -> None:
+    def test_load_volume_explicit_name(self, tmp_zarr_with_volume: Path) -> None:
         volume = load_volume(tmp_zarr_with_volume, "/", array_name="volume")
         assert volume.shape == (32, 64, 64)
 
@@ -102,16 +96,12 @@ class TestLoadVolume:
         with pytest.raises(ValueError, match="multiple arrays"):
             load_volume(store_path, "/")
 
-    def test_load_volume_shape_and_dtype(
-        self, tmp_zarr_with_volume: Path
-    ) -> None:
+    def test_load_volume_shape_and_dtype(self, tmp_zarr_with_volume: Path) -> None:
         volume = load_volume(tmp_zarr_with_volume, "/")
         assert volume.shape == (32, 64, 64)
         assert volume.dtype == np.uint16
 
-    def test_load_volume_from_nested_group(
-        self, tmp_zarr_with_nested_volume: Path
-    ) -> None:
+    def test_load_volume_from_nested_group(self, tmp_zarr_with_nested_volume: Path) -> None:
         """Load a volume from a nested group path (raw/full)."""
         volume = load_volume(tmp_zarr_with_nested_volume, "raw", array_name="full")
         assert volume.shape == (32, 64, 64)
@@ -121,9 +111,7 @@ class TestLoadVolume:
 class TestVersionedReadWrite:
     """Tests for versioned ROI storage via read_roi_history / write_rois."""
 
-    def test_history_accumulates(
-        self, tmp_zarr_with_volume: Path
-    ) -> None:
+    def test_history_accumulates(self, tmp_zarr_with_volume: Path) -> None:
         first = ROISet(
             boxes={
                 "a": BoundingBox(
@@ -151,9 +139,7 @@ class TestVersionedReadWrite:
         assert history[1].timestamp is not None
         assert history[1].timestamp >= history[0].timestamp
 
-    def test_read_rois_returns_latest(
-        self, tmp_zarr_with_versioned_rois: Path
-    ) -> None:
+    def test_read_rois_returns_latest(self, tmp_zarr_with_versioned_rois: Path) -> None:
         result = read_rois(tmp_zarr_with_versioned_rois, "/", "rois")
         assert result is not None
         assert "left" in result.boxes
@@ -166,9 +152,7 @@ class TestVersionedReadWrite:
 class TestLegacyMigration:
     """Tests for reading old flat-dict format and migrating on write."""
 
-    def test_read_legacy_format(
-        self, tmp_zarr_with_rois: Path
-    ) -> None:
+    def test_read_legacy_format(self, tmp_zarr_with_rois: Path) -> None:
         """Legacy flat-dict attrs should be transparently migrated on read."""
         history = read_roi_history(tmp_zarr_with_rois, "/", "rois")
         assert len(history) == 1
@@ -176,9 +160,7 @@ class TestLegacyMigration:
         assert "left" in history[0].boxes
         assert "right" in history[0].boxes
 
-    def test_write_after_legacy_produces_versioned(
-        self, tmp_zarr_with_rois: Path
-    ) -> None:
+    def test_write_after_legacy_produces_versioned(self, tmp_zarr_with_rois: Path) -> None:
         """Writing after reading legacy data should produce versioned format."""
         new_set = ROISet(
             boxes={
@@ -209,9 +191,7 @@ class TestSplitPaths:
         assert result is not None
         assert set(result.boxes.keys()) == set(sample_roi_set.boxes.keys())
 
-    def test_read_rois_nonexistent_group_returns_none(
-        self, tmp_zarr_with_volume: Path
-    ) -> None:
+    def test_read_rois_nonexistent_group_returns_none(self, tmp_zarr_with_volume: Path) -> None:
         """Reading from a non-existent ROI group returns None."""
         result = read_rois(tmp_zarr_with_volume, "does/not/exist", "rois")
         assert result is None

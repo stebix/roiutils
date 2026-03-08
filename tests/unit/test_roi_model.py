@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pytest
@@ -105,17 +105,13 @@ class TestROIRevision:
     """Tests for ROIRevision serialization and conversion."""
 
     def test_roundtrip_with_timestamp(self, sample_bbox: BoundingBox) -> None:
-        ts = datetime(2026, 3, 3, 14, 30, tzinfo=timezone.utc)
+        ts = datetime(2026, 3, 3, 14, 30, tzinfo=UTC)
         rev = ROIRevision(boxes={"left": sample_bbox}, timestamp=ts)
         d = rev.to_dict()
         restored = ROIRevision.from_dict(d)
         assert restored.timestamp == ts
-        np.testing.assert_array_equal(
-            restored.boxes["left"].corner_min, sample_bbox.corner_min
-        )
-        np.testing.assert_array_equal(
-            restored.boxes["left"].corner_max, sample_bbox.corner_max
-        )
+        np.testing.assert_array_equal(restored.boxes["left"].corner_min, sample_bbox.corner_min)
+        np.testing.assert_array_equal(restored.boxes["left"].corner_max, sample_bbox.corner_max)
 
     def test_roundtrip_without_timestamp(self, sample_bbox: BoundingBox) -> None:
         rev = ROIRevision(boxes={"left": sample_bbox}, timestamp=None)
@@ -130,16 +126,16 @@ class TestROIRevision:
         roi_set = rev.to_roi_set()
         assert isinstance(roi_set, ROISet)
         assert set(roi_set.boxes.keys()) == {"left"}
-        np.testing.assert_array_equal(
-            roi_set.boxes["left"].corner_min, sample_bbox.corner_min
-        )
+        np.testing.assert_array_equal(roi_set.boxes["left"].corner_min, sample_bbox.corner_min)
 
 
 class TestMigrateLegacyFormat:
     """Tests for _migrate_legacy_format helper."""
 
     def test_list_passthrough(self) -> None:
-        data = [{"timestamp": None, "boxes": {"a": {"corner_min": [0, 0, 0], "corner_max": [1, 1, 1]}}}]
+        data = [
+            {"timestamp": None, "boxes": {"a": {"corner_min": [0, 0, 0], "corner_max": [1, 1, 1]}}}
+        ]
         assert _migrate_legacy_format(data) is data
 
     def test_dict_wrapping(self) -> None:

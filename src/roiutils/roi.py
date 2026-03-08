@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -32,9 +32,7 @@ class BoundingBox:
     corner_max: NDArray[np.intp]
 
     @classmethod
-    def from_corners(
-        cls, p1: NDArray[np.intp], p2: NDArray[np.intp]
-    ) -> BoundingBox:
+    def from_corners(cls, p1: NDArray[np.intp], p2: NDArray[np.intp]) -> BoundingBox:
         """Create a bounding box from two arbitrary corner points.
 
         The points are sorted so that ``corner_min <= corner_max``
@@ -107,10 +105,7 @@ class ROISet:
     def from_dict(cls, data: dict[str, Any]) -> ROISet:
         """Deserialize from a dictionary."""
         return cls(
-            boxes={
-                label: BoundingBox.from_dict(bbox_data)
-                for label, bbox_data in data.items()
-            }
+            boxes={label: BoundingBox.from_dict(bbox_data) for label, bbox_data in data.items()}
         )
 
 
@@ -133,9 +128,7 @@ class ROIRevision:
         """Serialize to a JSON-compatible dictionary."""
         return {
             "timestamp": self.timestamp.isoformat() if self.timestamp else None,
-            "boxes": {
-                label: bbox.to_dict() for label, bbox in self.boxes.items()
-            },
+            "boxes": {label: bbox.to_dict() for label, bbox in self.boxes.items()},
         }
 
     @classmethod
@@ -150,8 +143,7 @@ class ROIRevision:
         ts_raw = data.get("timestamp")
         timestamp = datetime.fromisoformat(ts_raw) if ts_raw else None
         boxes = {
-            label: BoundingBox.from_dict(bbox_data)
-            for label, bbox_data in data["boxes"].items()
+            label: BoundingBox.from_dict(bbox_data) for label, bbox_data in data["boxes"].items()
         }
         return cls(boxes=boxes, timestamp=timestamp)
 
@@ -191,9 +183,7 @@ def _migrate_legacy_format(raw_value: Any) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 
-def read_roi_history(
-    zarr_path: str | Path, group: str, attrs_key: str
-) -> list[ROIRevision]:
+def read_roi_history(zarr_path: str | Path, group: str, attrs_key: str) -> list[ROIRevision]:
     """Read the full ROI revision history from zarr group attributes.
 
     Transparently migrates legacy flat-dict format to the versioned list
@@ -235,9 +225,7 @@ def read_roi_history(
     return revisions
 
 
-def read_rois(
-    zarr_path: str | Path, group: str, attrs_key: str
-) -> ROISet | None:
+def read_rois(zarr_path: str | Path, group: str, attrs_key: str) -> ROISet | None:
     """Read the latest ROI metadata from zarr group attributes.
 
     Parameters
@@ -293,7 +281,7 @@ def write_rois(
     history = read_roi_history(zarr_path, group, attrs_key)
     new_revision = ROIRevision(
         boxes=roi_set.boxes,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
     )
     history.append(new_revision)
 
@@ -342,11 +330,7 @@ def load_volume(
     if array_name is not None:
         arr = grp[array_name]
     else:
-        arrays = [
-            name
-            for name, item in grp.members()
-            if isinstance(item, zarr.Array)
-        ]
+        arrays = [name for name, item in grp.members() if isinstance(item, zarr.Array)]
         if len(arrays) == 0:
             raise ValueError(f"no arrays found in group '{group}'")
         if len(arrays) > 1:
