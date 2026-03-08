@@ -1,11 +1,13 @@
-"""Tests for BoundingBox and ROISet (pure numpy logic, no zarr)."""
+"""Tests for BoundingBox, ROISet, ROIRevision (pure numpy logic, no zarr)."""
 
 from __future__ import annotations
+
+from datetime import datetime, timezone
 
 import numpy as np
 import pytest
 
-from roiutils.roi import BoundingBox, ROISet
+from roiutils.roi import BoundingBox, ROIRevision, ROISet, _migrate_legacy_format
 
 
 class TestBoundingBoxFromCorners:
@@ -97,3 +99,57 @@ class TestROISet:
         assert d == {}
         restored = ROISet.from_dict(d)
         assert restored.boxes == {}
+
+
+class TestROIRevision:
+    """Tests for ROIRevision serialization and conversion."""
+
+    def test_roundtrip_with_timestamp(self, sample_bbox: BoundingBox) -> None:
+        ts = datetime(2026, 3, 3, 14, 30, tzinfo=timezone.utc)
+        rev = ROIRevision(boxes={"left": sample_bbox}, timestamp=ts)
+        d = rev.to_dict()
+        restored = ROIRevision.from_dict(d)
+        assert restored.timestamp == ts
+        np.testing.assert_array_equal(
+            restored.boxes["left"].corner_min, sample_bbox.corner_min
+        )
+        np.testing.assert_array_equal(
+            restored.boxes["left"].corner_max, sample_bbox.corner_max
+        )
+
+    def test_roundtrip_without_timestamp(self, sample_bbox: BoundingBox) -> None:
+        rev = ROIRevision(boxes={"left": sample_bbox}, timestamp=None)
+        d = rev.to_dict()
+        assert d["timestamp"] is None
+        restored = ROIRevision.from_dict(d)
+        assert restored.timestamp is None
+        assert "left" in restored.boxes
+
+    def test_to_roi_set(self, sample_bbox: BoundingBox) -> None:
+        rev = ROIRevision(boxes={"left": sample_bbox}, timestamp=None)
+        roi_set = rev.to_roi_set()
+        assert isinstance(roi_set, ROISet)
+        assert set(roi_set.boxes.keys()) == {"left"}
+        np.testing.assert_array_equal(
+            roi_set.boxes["left"].corner_min, sample_bbox.corner_min
+        )
+
+
+class TestMigrateLegacyFormat:
+    """Tests for _migrate_legacy_format helper."""
+
+    def test_list_passthrough(self) -> None:
+        data = [{"timestamp": None, "boxes": {"a": {"corner_min": [0, 0, 0], "corner_max": [1, 1, 1]}}}]
+        assert _migrate_legacy_format(data) is data
+
+    def test_dict_wrapping(self) -> None:
+        data = {"a": {"corner_min": [0, 0, 0], "corner_max": [1, 1, 1]}}
+        result = _migrate_legacy_format(data)
+        assert isinstance(result, list)
+        assert len(result) == 1
+        assert result[0]["timestamp"] is None
+        assert result[0]["boxes"] == data
+
+    def test_unexpected_type_raises(self) -> None:
+        with pytest.raises(ValueError, match="unexpected roi attrs type"):
+            _migrate_legacy_format("invalid")

@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 import zarr
 
-from roiutils.config import AppConfig, ROISpec, ZarrMetadataSpec
-from roiutils.roi import BoundingBox, ROISet
+from roiutils.config import AppConfig, ROISpec, ZarrSpec
+from roiutils.roi import BoundingBox, ROIRevision, ROISet
 
 
 @pytest.fixture()
@@ -40,17 +40,17 @@ def default_config() -> AppConfig:
 
 @pytest.fixture()
 def custom_config() -> AppConfig:
-    """Custom 3-ROI config with explicit zarr metadata."""
+    """Custom 3-ROI config with explicit zarr spec."""
     return AppConfig(
         roi_specs=(
             ROISpec("anterior", "red"),
             ROISpec("posterior", "green"),
             ROISpec("lateral", "blue"),
         ),
-        zarr_metadata=ZarrMetadataSpec(
-            group="/scans",
+        zarr=ZarrSpec(
+            source="scans/data",
+            roi_group="scans",
             attrs_key="my_rois",
-            array_name="data",
         ),
     )
 
@@ -80,6 +80,23 @@ def tmp_zarr_with_rois(
 
 
 @pytest.fixture()
+def tmp_zarr_with_versioned_rois(
+    tmp_zarr_with_volume: Path, sample_roi_set: ROISet
+) -> Path:
+    """Zarr store with volume and versioned ROI metadata."""
+    from datetime import datetime, timezone
+
+    rev = ROIRevision(
+        boxes=sample_roi_set.boxes,
+        timestamp=datetime(2026, 3, 3, 14, 30, tzinfo=timezone.utc),
+    )
+    store = zarr.storage.LocalStore(str(tmp_zarr_with_volume))
+    grp = zarr.open_group(store, mode="r+")
+    grp.attrs["rois"] = [rev.to_dict()]
+    return tmp_zarr_with_volume
+
+
+@pytest.fixture()
 def yaml_config_file(tmp_path: Path) -> Path:
     """Write a sample YAML config file and return its path."""
     content = """\
@@ -89,11 +106,25 @@ roi_specs:
   - label: beta
     color: orange
 
-zarr_metadata:
-  group: /data
+zarr:
+  source: data/scan
+  roi_group: data
   attrs_key: annotations
-  array_name: scan
 """
     config_file = tmp_path / "config.yaml"
     config_file.write_text(content, encoding="utf-8")
     return config_file
+
+
+@pytest.fixture()
+def tmp_zarr_with_nested_volume(tmp_path: Path) -> Path:
+    """Create a zarr v3 store with a volume at raw/full."""
+    store_path = tmp_path / "nested.zarr"
+    store = zarr.storage.LocalStore(str(store_path))
+    root = zarr.open_group(store, mode="w")
+    raw = root.create_group("raw")
+    volume = np.random.default_rng(42).integers(
+        0, 65535, size=(32, 64, 64), dtype=np.uint16
+    )
+    raw.create_array("full", data=volume)
+    return store_path
