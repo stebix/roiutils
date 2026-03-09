@@ -1,15 +1,18 @@
-"""Qt dock widget: per-ROI status panels and Save button."""
+"""Qt dock widget: per-ROI status panels with coordinate spinboxes and Save button."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
+import numpy as np
 from qtpy.QtCore import QTimer
 from qtpy.QtWidgets import (
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -24,10 +27,10 @@ _FEEDBACK_TIMEOUT_MS = 3000
 
 
 class ROIStatusPanel(QGroupBox):
-    """Status display for a single ROI.
+    """Status display for a single ROI with coordinate spinboxes.
 
-    Shows the number of placed corners and, when complete, the min/max
-    coordinates of the bounding box.
+    Shows the number of placed corners and provides spinboxes for
+    fine-tuning the bounding box coordinates once two corners are placed.
 
     Parameters
     ----------
@@ -35,24 +38,103 @@ class ROIStatusPanel(QGroupBox):
         ROI label.
     color : str
         Display color string for the title.
+    volume_shape : tuple[int, ...]
+        Shape of the volume ``(D, H, W)`` for spinbox range limits.
+    on_bbox_edited : Callable[[BoundingBox], None]
+        Callback fired when the user edits a spinbox value.
     """
 
-    def __init__(self, label: str, color: str, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        color: str,
+        volume_shape: tuple[int, ...],
+        on_bbox_edited: Callable[[BoundingBox], None],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(label, parent)
         self.setStyleSheet(f"QGroupBox::title {{ color: {color}; }}")
+        self._on_bbox_edited = on_bbox_edited
 
         layout = QVBoxLayout()
         self._status_label = QLabel("0/2 corners")
-        self._min_label = QLabel("min: -")
-        self._max_label = QLabel("max: -")
-
         layout.addWidget(self._status_label)
-        layout.addWidget(self._min_label)
-        layout.addWidget(self._max_label)
+
+        grid = QGridLayout()
+        grid.addWidget(QLabel(""), 0, 0)
+        grid.addWidget(QLabel("z"), 0, 1)
+        grid.addWidget(QLabel("y"), 0, 2)
+        grid.addWidget(QLabel("x"), 0, 3)
+
+        self._spin_min_z = self._make_spin(0, volume_shape[0] - 1)
+        self._spin_min_y = self._make_spin(0, volume_shape[1] - 1)
+        self._spin_min_x = self._make_spin(0, volume_shape[2] - 1)
+        self._spin_max_z = self._make_spin(0, volume_shape[0] - 1)
+        self._spin_max_y = self._make_spin(0, volume_shape[1] - 1)
+        self._spin_max_x = self._make_spin(0, volume_shape[2] - 1)
+
+        grid.addWidget(QLabel("min:"), 1, 0)
+        grid.addWidget(self._spin_min_z, 1, 1)
+        grid.addWidget(self._spin_min_y, 1, 2)
+        grid.addWidget(self._spin_min_x, 1, 3)
+
+        grid.addWidget(QLabel("max:"), 2, 0)
+        grid.addWidget(self._spin_max_z, 2, 1)
+        grid.addWidget(self._spin_max_y, 2, 2)
+        grid.addWidget(self._spin_max_x, 2, 3)
+
+        layout.addLayout(grid)
         self.setLayout(layout)
 
+        self._set_spinboxes_enabled(False)
+
+    def _make_spin(self, min_val: int, max_val: int) -> QSpinBox:
+        """Create a spinbox with the given range, connected to the edit handler."""
+        spin = QSpinBox()
+        spin.setRange(min_val, max_val)
+        spin.valueChanged.connect(self._on_spin_changed)
+        return spin
+
+    def _all_spins(self) -> list[QSpinBox]:
+        """Return all six spinboxes in order."""
+        return [
+            self._spin_min_z,
+            self._spin_min_y,
+            self._spin_min_x,
+            self._spin_max_z,
+            self._spin_max_y,
+            self._spin_max_x,
+        ]
+
+    def _set_spinboxes_enabled(self, enabled: bool) -> None:
+        """Enable or disable all spinboxes."""
+        for spin in self._all_spins():
+            spin.setEnabled(enabled)
+
+    def _on_spin_changed(self) -> None:
+        """Collect spinbox values and fire the bbox-edited callback."""
+        bbox = BoundingBox.from_corners(
+            np.array(
+                [
+                    self._spin_min_z.value(),
+                    self._spin_min_y.value(),
+                    self._spin_min_x.value(),
+                ],
+                dtype=np.intp,
+            ),
+            np.array(
+                [
+                    self._spin_max_z.value(),
+                    self._spin_max_y.value(),
+                    self._spin_max_x.value(),
+                ],
+                dtype=np.intp,
+            ),
+        )
+        self._on_bbox_edited(bbox)
+
     def update_status(self, n_points: int, bbox: BoundingBox | None) -> None:
-        """Update the displayed status.
+        """Update the displayed status and spinbox values.
 
         Parameters
         ----------
@@ -63,11 +145,19 @@ class ROIStatusPanel(QGroupBox):
         """
         self._status_label.setText(f"{n_points}/2 corners")
         if bbox is not None:
-            self._min_label.setText(f"min: {bbox.corner_min.tolist()}")
-            self._max_label.setText(f"max: {bbox.corner_max.tolist()}")
+            self._set_spinboxes_enabled(True)
+            for spin in self._all_spins():
+                spin.blockSignals(True)
+            self._spin_min_z.setValue(int(bbox.corner_min[0]))
+            self._spin_min_y.setValue(int(bbox.corner_min[1]))
+            self._spin_min_x.setValue(int(bbox.corner_min[2]))
+            self._spin_max_z.setValue(int(bbox.corner_max[0]))
+            self._spin_max_y.setValue(int(bbox.corner_max[1]))
+            self._spin_max_x.setValue(int(bbox.corner_max[2]))
+            for spin in self._all_spins():
+                spin.blockSignals(False)
         else:
-            self._min_label.setText("min: -")
-            self._max_label.setText("max: -")
+            self._set_spinboxes_enabled(False)
 
 
 class ROIControlWidget(QWidget):
@@ -79,12 +169,18 @@ class ROIControlWidget(QWidget):
         Application configuration with ROI specs.
     on_save : Callable[[], None]
         Callback invoked when the user clicks Save.
+    volume_shape : tuple[int, ...]
+        Shape of the volume ``(D, H, W)`` for spinbox range limits.
+    on_bbox_edited : Callable[[str, BoundingBox], None]
+        Callback invoked as ``(label, bbox)`` when a spinbox value changes.
     """
 
     def __init__(
         self,
         config: AppConfig,
         on_save: Callable[[], None],
+        volume_shape: tuple[int, ...],
+        on_bbox_edited: Callable[[str, BoundingBox], None],
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -92,7 +188,14 @@ class ROIControlWidget(QWidget):
 
         self._panels: dict[str, ROIStatusPanel] = {}
         for spec in config.roi_specs:
-            panel = ROIStatusPanel(spec.label, spec.color)
+            panel = ROIStatusPanel(
+                spec.label,
+                spec.color,
+                volume_shape,
+                on_bbox_edited=lambda bbox, _label=spec.label: on_bbox_edited(
+                    _label, bbox
+                ),
+            )
             self._panels[spec.label] = panel
             layout.addWidget(panel)
 

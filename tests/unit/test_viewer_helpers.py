@@ -11,20 +11,25 @@ from roiutils.viewer import _bbox_to_rectangles
 class TestBboxToRectangles:
     """Tests for the _bbox_to_rectangles helper."""
 
-    def test_bbox_to_rectangles_shape(self, sample_bbox: BoundingBox) -> None:
+    def test_bbox_to_rectangles_one_per_z_slice(self, sample_bbox: BoundingBox) -> None:
         rects = _bbox_to_rectangles(sample_bbox)
-        assert len(rects) == 2
-        assert rects[0].shape == (4, 3)
-        assert rects[1].shape == (4, 3)
+        z_min = int(sample_bbox.corner_min[0])
+        z_max = int(sample_bbox.corner_max[0])
+        expected_count = z_max - z_min + 1
+        assert len(rects) == expected_count
+        for rect in rects:
+            assert rect.shape == (4, 3)
 
     def test_bbox_to_rectangles_z_planes(self, sample_bbox: BoundingBox) -> None:
         rects = _bbox_to_rectangles(sample_bbox)
-        z_min = sample_bbox.corner_min[0]
-        z_max = sample_bbox.corner_max[0]
-        # All vertices in rect[0] should be at z_min
+        z_min = int(sample_bbox.corner_min[0])
+        z_max = int(sample_bbox.corner_max[0])
+        # First rect at z_min, last at z_max
         np.testing.assert_array_equal(rects[0][:, 0], z_min)
-        # All vertices in rect[1] should be at z_max
-        np.testing.assert_array_equal(rects[1][:, 0], z_max)
+        np.testing.assert_array_equal(rects[-1][:, 0], z_max)
+        # Each rect has a unique z value matching its index
+        for i, rect in enumerate(rects):
+            np.testing.assert_array_equal(rect[:, 0], z_min + i)
 
     def test_bbox_to_rectangles_covers_yx_extent(self, sample_bbox: BoundingBox) -> None:
         rects = _bbox_to_rectangles(sample_bbox)
@@ -40,3 +45,12 @@ class TestBboxToRectangles:
             # x values should span [x_min, x_max]
             assert rect[:, 2].min() == x_min
             assert rect[:, 2].max() == x_max
+
+    def test_bbox_to_rectangles_single_slice(self) -> None:
+        bbox = BoundingBox(
+            corner_min=np.array([5, 0, 0], dtype=np.intp),
+            corner_max=np.array([5, 10, 10], dtype=np.intp),
+        )
+        rects = _bbox_to_rectangles(bbox)
+        assert len(rects) == 1
+        np.testing.assert_array_equal(rects[0][:, 0], 5)

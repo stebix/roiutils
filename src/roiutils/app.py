@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import napari
+import numpy as np
 from qtpy.QtWidgets import QDialog
 
 from roiutils._logging import get_logger
@@ -46,11 +47,21 @@ def run(zarr_path: Path, config: AppConfig) -> None:
     setup_image_layer(viewer, volume)
     layer_groups = setup_roi_layers(viewer, config, existing_rois)
 
+    def _on_bbox_edited(label: str, bbox: BoundingBox) -> None:
+        group = layer_groups.get(label)
+        if group is None:
+            return
+        group.points_layer.data = np.stack(
+            [bbox.corner_min.astype(float), bbox.corner_max.astype(float)]
+        )
+
     widget = ROIControlWidget(
         config,
         on_save=lambda: _handle_save(
             zarr_path, config, layer_groups, volume.shape, widget, last_saved
         ),
+        volume_shape=volume.shape,
+        on_bbox_edited=_on_bbox_edited,
     )
     viewer.window.add_dock_widget(widget, name="ROI Control", area="right")
 

@@ -60,10 +60,11 @@ def setup_image_layer(viewer: napari.Viewer, volume: NDArray[Any]) -> Image:
 
 
 def _bbox_to_rectangles(bbox: BoundingBox) -> list[NDArray[Any]]:
-    """Convert a 3-D bounding box to two 2-D rectangles for napari Shapes.
+    """Convert a 3-D bounding box to per-slice rectangles for napari Shapes.
 
-    Each rectangle is a (4, 3) array of ``(z, y, x)`` vertices representing
-    the bounding box face at ``z_min`` and ``z_max``.
+    One (4, 3) rectangle of ``(z, y, x)`` vertices is generated for every
+    integer z-slice from ``z_min`` to ``z_max`` (inclusive), so the box
+    outline is visible on every slice within the defined range.
 
     Parameters
     ----------
@@ -73,30 +74,24 @@ def _bbox_to_rectangles(bbox: BoundingBox) -> list[NDArray[Any]]:
     Returns
     -------
     list[NDArray]
-        Two rectangle vertex arrays.
+        One rectangle vertex array per z-slice.
     """
     z_min, y_min, x_min = bbox.corner_min
     z_max, y_max, x_max = bbox.corner_max
 
-    rect_lo = np.array(
-        [
-            [z_min, y_min, x_min],
-            [z_min, y_min, x_max],
-            [z_min, y_max, x_max],
-            [z_min, y_max, x_min],
-        ],
-        dtype=float,
-    )
-    rect_hi = np.array(
-        [
-            [z_max, y_min, x_min],
-            [z_max, y_min, x_max],
-            [z_max, y_max, x_max],
-            [z_max, y_max, x_min],
-        ],
-        dtype=float,
-    )
-    return [rect_lo, rect_hi]
+    rectangles: list[NDArray[Any]] = []
+    for z in range(int(z_min), int(z_max) + 1):
+        rect = np.array(
+            [
+                [z, y_min, x_min],
+                [z, y_min, x_max],
+                [z, y_max, x_max],
+                [z, y_max, x_min],
+            ],
+            dtype=float,
+        )
+        rectangles.append(rect)
+    return rectangles
 
 
 def setup_roi_layers(
